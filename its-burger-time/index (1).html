@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>It’s Burger Time Menu</title>
+<meta name="theme-color" content="#0d0d0d">
+<style>
+:root{--bg:#0d0d0d;--card:#1a1a1a;--line:#2e2e2e;--text:#f5f5f5;--muted:#b0b0b0;--accent:#ffb000;--accent-ink:#1a1000}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:96px}
+header{padding:26px 16px 14px;text-align:center}
+header h1{font-size:26px;color:var(--accent)}
+header p{color:var(--muted);font-size:14px;margin-top:4px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:0 16px 12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--muted);padding:8px 14px;border-radius:999px;font:inherit;font-size:14px}
+.tab[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+main{padding:4px 16px;display:grid;gap:12px;max-width:640px;margin:0 auto}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.name{font-weight:650;font-size:17px}
+.price{color:var(--accent);font-weight:650;white-space:nowrap}
+.desc{color:var(--muted);font-size:14px;margin-top:4px}
+.ar-btn{margin-top:12px;width:100%;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:650;background:var(--accent);color:var(--accent-ink);min-height:44px}
+.ar-btn[hidden]{display:none}
+.note{color:var(--muted);font-size:13px;text-align:center;padding:18px 16px 0;max-width:640px;margin:0 auto}
+.order{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%)}
+.in{display:flex;gap:8px;max-width:640px;margin:0 auto}
+.in a{flex:1;text-align:center;text-decoration:none;font-weight:700;padding:13px 6px;border-radius:12px;min-height:44px;background:var(--card);color:var(--text);border:1px solid var(--line)}
+.in a.wa{flex:2;background:#25d366;color:#062b12;border-color:#25d366}
+dialog{border:0;background:var(--bg);color:var(--text);width:100%;max-width:100%;height:100%;max-height:100%;padding:0}
+dialog::backdrop{background:#000}
+.vwrap{display:flex;flex-direction:column;height:100%}
+.vtop{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;gap:12px}
+.vtop b{font-size:18px}
+.close{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:8px 14px;font:inherit;min-height:44px}
+.vbody{flex:1;position:relative;min-height:0}
+model-viewer{width:100%;height:100%;--poster-color:transparent;background:radial-gradient(circle at 50% 40%,#2e2e2e,#0d0d0d 70%)}
+.arlaunch{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink);min-height:48px}
+.hint{color:var(--muted);font-size:13px;text-align:center;padding:8px 16px}
+.noar{display:none;position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="cafeName"></h1>
+  <p id="cafeTag"></p>
+  <p id="cafeAddr"></p>
+</header>
+<nav class="tabs" id="tabs" aria-label="Menu categories"></nav>
+<main id="list"></main>
+<p class="note">Delivery charges apply · Delivery only in Hyderabad · Prices may change</p>
+<div class="order"><div class="in">
+  <a class="wa" id="orderLink" href="#" target="_blank" rel="noopener">Order on WhatsApp</a>
+  <a id="callLink" href="#">Call</a>
+  <a id="mapLink" href="#" target="_blank" rel="noopener">Map</a>
+</div></div>
+
+<dialog id="viewer" aria-label="3D and AR view">
+  <div class="vwrap">
+    <div class="vtop"><b id="vTitle"></b><button class="close" id="vClose">Close</button></div>
+    <div class="vbody" id="vBody"></div>
+    <p class="hint">Drag to rotate · pinch to zoom</p>
+  </div>
+</dialog>
+
+<script>
+/* SIRF YEH HISSA BADALNA HAI. Baqi code ko mat chhero. */
+const CAFE = {
+  name: "IT’S BURGER TIME",
+  tagline: "Delight in Every Bite · Hyderabad · 4 PM – 4 AM",
+  address: "Main Market Road, Unit 5, Latifabad, Hyderabad (in front of Suhag Bangles Store)",
+  whatsapp: "923091303992",
+  phone: "+923091303992",
+  map: "https://maps.app.goo.gl/sDgEhP1KxKqjix6x8",
+  currency: "Rs"
+};
+/* Har row: [naam, price, description, model] */
+const M = {
+"Appetizers":[
+ ["Nuggets 06 Pcs",350,"","nuggets.glb"],["Boneless Strips 04 Pcs",350],["Spring Roll 02 Pcs",400],
+ ["Cheese Bread Sticks 04 Pcs",350],["Calzone",400],["Chicken Cheezone",400],["Cheese Slice",50],
+ ["Dips",50,"Garlic Mayo, Legend Time, Peri Mayo, Signature"]],
+"Drinks":[
+ ["Drink 345ml",90],["Drink 500ml",120],["Drink 1 Ltr",180],["Drink 1.5 Ltr",250],["Water 345ml",50],["Water 1 Ltr",120]],
+"Classic Burger":[
+ ["Zinger Burger",400,"","zinger-burger.glb"],["Mighty Burger",550],["Chicken Burger",280],["Chk Double Burger",380],
+ ["Nuggets Burger",280],["Chapli Burger",350],["Boti Burger",350]],
+"Premium Burger":[
+ ["Peri Peri Zinger",450],["Signature Zinger",450],["B.B.Q Zinger",450],["Mustard Zinger",450],
+ ["Fajita Burger",450],["Fire Time Burger",450],["Pizza Zinger",500],["Chef’s Special Zinger",500]],
+"Beef Burger":[
+ ["Classic Beef Cheese",550,"","beef-cheese-burger.glb"],["Beef Old School",550],["Time Buster 2 Patty",799],["Beef Smokey Tang",600]],
+"Roll Time":[
+ ["Twister Roll",250],["Garlic Mayo Roll",250],["Perister Roll",280],["Mustard Roll",250],["Crispy BBQ Buzz Roll",280],["Boti Roll",280]],
+"Fries Time":[
+ ["Plain Fries",150],["Masala Fries",170],["Spicy Mayo Fries",200],["Garlic Mayo Fries",250],["Peri Peri Fries",250],
+ ["Pizza Fries",400,"","pizza-fries.glb"]],
+"Yummy Wings":[
+ ["Fried Wings 06 Pc",350],["Flaming Baked 06 Pc",400],["BBQ Flaming 06 Pc",450]],
+"Sandwich":[
+ ["Mexican Sandwich",450],["Peri Mex Sandwich",500],["Tikka Sandwich",400],["Beefwich",700]],
+"Crispy Chicken":[
+ ["Crispy Chicken 01 Pcs",250],["Crispy Chicken 03 Pcs",650],["Crispy Chicken 05 Pcs",1150],["Crispy Chicken 09 Pcs",1999]],
+"Pasta Time":[
+ ["Half Pasta",350],["BBQ Pasta (Half)",400],["BBQ Pasta (Full)",580],["Laprimavera Pasta (Full)",550]],
+"Pizza":[
+ ["Deep Pan / Thin Pizza","","Small Rs 350 · Regular Rs 800 · Large Rs 1200"],
+ ["Stuffed / Crown Crust Pizza","","Regular Rs 950 · Large Rs 1350 · Stuffing: Chicken, Kebab or Cheese"],
+ ["King Crown Pizza","","Regular Rs 1050 · Large Rs 1500"],
+ ["Pizza Flavors","","Tikka, Fajita, Afghani, Sicilian, Veg Lover, Creamy Supreme, Reshmi Kebab, Mughlai, Legend Time, Peri Mex, Chicken Supreme, Malai Tikka, Creamy Tikka, BBQ Supreme"],
+ ["Midnight Deal","","From 11 PM till close: Regular pizza + 500ml drink Rs 799 · Large pizza + 1 Ltr drink Rs 1199"],
+ ["Double Time","","2 Regular pizza Rs 1499 · 2 Large pizza Rs 2199"]],
+"Pizza Combos":[
+ ["Lonely Time",430,"Small pizza, 1 dip, 345ml drink"],
+ ["Deal for Two",950,"Regular pizza, 2 dips, 2 x 345ml drink"],
+ ["Too Good for Three",1250,"Regular pizza, 6 pcs chicken wings, 1 dip, 1 Ltr drink"],
+ ["Time for Four",1650,"Large pizza, 6 pcs chicken wings, 2 dips, 1.5 Ltr drink"],
+ ["Family Time Deal 01",2600,"1 Large pizza, regular pizza, 6 pcs wings, 4 pcs bread sticks, 2 medium dips, 1.5 Ltr drink"],
+ ["Family Time Deal 02",3500,"2 Large pizza, full pasta, pizza fries, 4 dips, 2 Ltr drink"]],
+"Burger Deals":[
+ ["Deal 01",470,"Zinger, fries, drink"],["Deal 02",570,"2 pcs crispy chicken, dinner roll, fries, drink"],
+ ["Deal 03",370,"Twister roll, fries, drink"],["Deal 04",650,"Zinger, crispy leg piece, fries, drink"],
+ ["Deal 05",450,"6 pcs crispy hot wings, drink"],["Deal 06",450,"4 pcs boneless strips, fries, drink"]],
+"Family Feast":[
+ ["Deal 07",2450,"4 Zinger, 4 pcs crispy chicken, large fries, large drink"],
+ ["Deal 08",2400,"6 Zinger, large fries, large drink"],
+ ["Deal 09",2099,"9 pcs crispy chicken, large fries, large drink"],
+ ["Deal 10",1900,"2 Zinger, 2 roll, 2 chicken burger, large fries, large drink"]],
+"Kids Meals":[
+ ["Deal 11",370,"6 pcs nuggets, fries, drink"],["Deal 12",370,"Chicken burger, fries, drink"],["Deal 13",370,"6 pcs hot shot, fries, drink"]],
+"Platters":[
+ ["Mini Platter",999,"6 wings, 4 pcs bread sticks, 2 spin roll, 1 any dip"],
+ ["BT Platter",1750,"Zinger burger, 2 small pizza, 6 wings, pizza fries"],
+ ["Maxi Platter",1599,"12 wings, 4 pcs bread sticks, 4 spring roll, 2 any dips"]]
+};
+CAFE.items = Object.entries(M).flatMap(([cat, rows]) => rows.map(([name, price, desc, model]) => ({cat, name, price, desc, model})));
+/* ================================================================ */
+
+const $ = s => document.querySelector(s);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.title = CAFE.name + " Menu";
+$("#cafeName").textContent = CAFE.name;
+$("#cafeTag").textContent = CAFE.tagline;
+$("#cafeAddr").textContent = CAFE.address;
+$("#orderLink").href = "https://wa.me/" + CAFE.whatsapp + "?text=" + encodeURIComponent("Hi " + CAFE.name + ", I’d like to order:");
+$("#callLink").href = "tel:" + CAFE.phone;
+$("#mapLink").href = CAFE.map;
+
+const cats = ["All", ...new Set(CAFE.items.map(i => i.cat))];
+let active = "All";
+const modelOk = {};
+
+function renderTabs(){
+  $("#tabs").innerHTML = cats.map(c =>
+    `<button class="tab" aria-pressed="${c===active}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+}
+function renderList(){
+  const items = CAFE.items.map((it, idx) => ({it, idx})).filter(({it}) => active==="All" || it.cat===active);
+  $("#list").innerHTML = items.length ? items.map(({it, idx}) => `
+    <article class="item">
+      <div class="row"><span class="name">${esc(it.name)}</span>${it.price!=="" && it.price!=null ? `<span class="price">${esc(CAFE.currency)} ${esc(it.price)}</span>` : ""}</div>
+      ${it.desc ? `<p class="desc">${esc(it.desc)}</p>` : ""}
+      ${it.model ? `<button class="ar-btn" data-idx="${idx}" data-model="${esc(it.model)}" hidden>View in 3D / AR</button>` : ""}
+    </article>`).join("") : `<p class="desc" style="text-align:center">No items here yet.</p>`;
+  checkModels();
+}
+/* 3D button sirf tab dikhta hai jab .glb file sach mein folder mein ho */
+function checkModels(){
+  document.querySelectorAll(".ar-btn[data-model]").forEach(b => {
+    const m = b.dataset.model;
+    if (modelOk[m] === true) { b.hidden = false; return; }
+    if (modelOk[m] === false) return;
+    fetch(m, {method:"HEAD"})
+      .then(r => { modelOk[m] = r.ok; if (r.ok) b.hidden = false; })
+      .catch(() => { modelOk[m] = false; });
+  });
+}
+$("#tabs").addEventListener("click", e => {
+  const b = e.target.closest(".tab"); if(!b) return;
+  active = b.dataset.cat; renderTabs(); renderList();
+});
+
+const dlg = $("#viewer");
+$("#list").addEventListener("click", e => {
+  const b = e.target.closest(".ar-btn"); if(!b) return;
+  const it = CAFE.items[+b.dataset.idx];
+  $("#vTitle").textContent = it.name;
+  $("#vBody").innerHTML = `
+    <model-viewer src="${esc(it.model)}" alt="3D model of ${esc(it.name)}"
+      camera-controls touch-action="pan-y" auto-rotate shadow-intensity="1"
+      ar ar-modes="scene-viewer webxr quick-look" ar-scale="fixed">
+      <button class="arlaunch" slot="ar-button">View on your table (AR)</button>
+    </model-viewer>
+    <div class="noar" id="noar">AR isn’t available on this phone/browser. You can still rotate the dish in 3D. For AR, open this menu in Chrome (Android) or Safari (iPhone).</div>`;
+  const mv = $("#vBody model-viewer");
+  mv.addEventListener("load", () => { if(!mv.canActivateAR) $("#noar").style.display = "block"; });
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open","");
+});
+function closeViewer(){ dlg.close ? dlg.close() : dlg.removeAttribute("open"); $("#vBody").innerHTML = ""; }
+$("#vClose").addEventListener("click", closeViewer);
+dlg.addEventListener("cancel", () => { $("#vBody").innerHTML = ""; });
+
+renderTabs(); renderList();
+</script>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+</body>
+</html>
